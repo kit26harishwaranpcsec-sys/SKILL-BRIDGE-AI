@@ -1,0 +1,326 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isCareerId(v) {
+      return v is string && v in ['fe', 'be', 'fs', 'py', 'da', 'ml', 'cy', 'cl', 'ux'];
+    }
+
+    function isBoundedString(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+
+    function isBoundedStringArray(arr, maxSize) {
+      return arr is list && arr.size() <= maxSize && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // Validation blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isBoundedString(data.name, 1, 120)
+        && isBoundedString(data.email, 0, 200)
+        && isBoundedString(data.edu, 0, 200)
+        && isCareerId(data.goal)
+        && isCareerId(data.career)
+        && (!('interests' in data) || isBoundedString(data.interests, 0, 500))
+        && (!('exp' in data) || isBoundedString(data.exp, 0, 1000))
+        && (!('summary' in data) || isBoundedString(data.summary, 0, 2000))
+        && data.analysisMode in ['gemini', 'rule']
+        && (!('certs' in data) || isBoundedStringArray(data.certs, 50))
+        && (!('ach' in data) || isBoundedStringArray(data.ach, 50))
+        && (!('log' in data) || isBoundedStringArray(data.log, 20))
+        && (!('done' in data) || (data.done is map && data.done.size() <= 100))
+        && (!('form' in data) || (data.form is map && data.form.size() <= 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: Skill
+    function isValidSkill(data, userId) {
+      return data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isBoundedString(data.name, 1, 100)
+        && data.cat in ['Technical', 'Soft']
+        && data.level is int && data.level >= 1 && data.level <= 4
+        && isBoundedString(data.desc, 0, 400)
+        && isBoundedString(data.ev, 0, 500)
+        && isBoundedString(data.date, 0, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: Project
+    function isValidProject(data, userId) {
+      return data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isBoundedString(data.name, 1, 150)
+        && isBoundedString(data.desc, 0, 1500)
+        && (!('url' in data) || isBoundedString(data.url, 0, 500))
+        && (!('skills' in data) || isBoundedStringArray(data.skills, 20))
+        && isBoundedString(data.date, 0, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: StudyPlan
+    function isValidStudyPlan(data, userId) {
+      return data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isCareerId(data.career)
+        && isBoundedString(data.skill, 1, 100)
+        && isBoundedString(data.whyItMatters, 0, 1000)
+        && isBoundedStringArray(data.steps, 8)
+        && isBoundedString(data.practiceTask, 0, 800)
+        && isBoundedString(data.miniProject, 0, 800)
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: SkillAnalysis
+    function isValidAnalysis(data, userId) {
+      return data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.source in ['gemini', 'rule']
+        && (!('summary' in data) || isBoundedString(data.summary, 0, 1500))
+        && (!('recommendations' in data) || isBoundedStringArray(data.recommendations, 8))
+        && data.items is list && data.items.size() <= 30
+        && isBoundedString(data.ts, 0, 20)
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: InterviewSession
+    function isValidInterview(data, userId) {
+      return data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isCareerId(data.career)
+        && isBoundedString(data.careerTitle, 1, 120)
+        && data.difficulty in ['Beginner', 'Intermediate', 'Advanced']
+        && isBoundedString(data.focusSkill, 1, 100)
+        && data.questions is list && data.questions.size() <= 8
+        && data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 8
+        && data.averageScore is number && data.averageScore >= 0 && data.averageScore <= 10
+        && isBoundedString(data.date, 0, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: CodingProgress
+    function isValidCodingProgress(data, userId) {
+      return data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isBoundedString(data.leetcodeUsername, 0, 40)
+        && isBoundedString(data.codechefUsername, 0, 40)
+        && (!('leetcode' in data) || data.leetcode == null || (data.leetcode is map && data.leetcode.size() <= 20))
+        && (!('codechef' in data) || data.codechef == null || (data.codechef is map && data.codechef.size() <= 20))
+        && (!('lastUpdated' in data) || data.lastUpdated == null || isBoundedString(data.lastUpdated, 0, 40))
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: CodingHistoryPoint
+    function isValidCodingHistory(data, userId) {
+      return data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isBoundedString(data.date, 1, 20)
+        && data.totalSolved is int && data.totalSolved >= 0 && data.totalSolved <= 100000
+        && data.leetcodeSolved is int && data.leetcodeSolved >= 0 && data.leetcodeSolved <= 100000
+        && data.codechefSolved is int && data.codechefSolved >= 0 && data.codechefSolved <= 100000
+        && (!('leetcodeRating' in data) || data.leetcodeRating == null || (data.leetcodeRating is number && data.leetcodeRating >= 0 && data.leetcodeRating <= 10000))
+        && (!('codechefRating' in data) || data.codechefRating == null || (data.codechefRating is number && data.codechefRating >= 0 && data.codechefRating <= 10000))
+        && data.updatedAt is timestamp;
+    }
+
+    // Per-user isolated profile & workspace root (strict PII owner-only access)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll(['ownerId', 'name', 'email', 'edu', 'goal', 'career', 'analysisMode', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'name', 'email', 'edu', 'goal', 'career', 'interests', 'exp', 'summary', 'analysisMode', 'certs', 'ach', 'log', 'done', 'form', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'edu', 'goal', 'career', 'interests', 'exp', 'summary', 'analysisMode', 'certs', 'ach', 'log', 'done', 'form', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Skills subcollection
+      match /skills/{skillId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(skillId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(skillId)
+          && incoming().keys().hasAll(['ownerId', 'name', 'cat', 'level', 'desc', 'ev', 'date', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'name', 'cat', 'level', 'desc', 'ev', 'date', 'createdAt', 'updatedAt'])
+          && isValidSkill(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(skillId)
+          && isValidSkill(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'cat', 'level', 'desc', 'ev', 'date', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(skillId);
+      }
+
+      // Projects subcollection
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(projectId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(projectId)
+          && incoming().keys().hasAll(['ownerId', 'name', 'desc', 'date', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'name', 'desc', 'url', 'skills', 'date', 'createdAt', 'updatedAt'])
+          && isValidProject(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(projectId)
+          && isValidProject(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'desc', 'url', 'skills', 'date', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(projectId);
+      }
+
+      // Study plans subcollection
+      match /studyPlans/{planId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(planId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(planId)
+          && incoming().keys().hasAll(['ownerId', 'career', 'skill', 'whyItMatters', 'steps', 'practiceTask', 'miniProject', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'career', 'skill', 'whyItMatters', 'steps', 'practiceTask', 'miniProject', 'updatedAt'])
+          && isValidStudyPlan(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(planId)
+          && isValidStudyPlan(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['career', 'skill', 'whyItMatters', 'steps', 'practiceTask', 'miniProject', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(planId);
+      }
+
+      // Analyses subcollection
+      match /analyses/{analysisId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(analysisId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(analysisId)
+          && incoming().keys().hasAll(['ownerId', 'source', 'items', 'ts', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'source', 'summary', 'recommendations', 'items', 'ts', 'updatedAt'])
+          && isValidAnalysis(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(analysisId)
+          && isValidAnalysis(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['source', 'summary', 'recommendations', 'items', 'ts', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(analysisId);
+      }
+
+      // AI Interview Practice Simulator sessions
+      match /interviews/{interviewId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(interviewId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(interviewId)
+          && incoming().keys().hasAll(['ownerId', 'career', 'careerTitle', 'difficulty', 'focusSkill', 'questions', 'completedCount', 'averageScore', 'date', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'career', 'careerTitle', 'difficulty', 'focusSkill', 'questions', 'completedCount', 'averageScore', 'date', 'createdAt', 'updatedAt'])
+          && isValidInterview(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(interviewId)
+          && isValidInterview(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['career', 'careerTitle', 'difficulty', 'focusSkill', 'questions', 'completedCount', 'averageScore', 'date', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(interviewId);
+      }
+
+      // Coding Progress summary document (LeetCode & CodeChef usernames + latest public stats)
+      match /codingProgress/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(docId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(docId)
+          && incoming().keys().hasAll(['ownerId', 'leetcodeUsername', 'codechefUsername', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'leetcodeUsername', 'codechefUsername', 'leetcode', 'codechef', 'lastUpdated', 'updatedAt'])
+          && isValidCodingProgress(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(docId)
+          && isValidCodingProgress(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['leetcodeUsername', 'codechefUsername', 'leetcode', 'codechef', 'lastUpdated', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(docId);
+      }
+
+      // Daily Coding Progress historical snapshots for weekly/monthly charts
+      match /codingHistory/{historyId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(historyId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId) && isValidId(historyId)
+          && incoming().keys().hasAll(['ownerId', 'date', 'totalSolved', 'leetcodeSolved', 'codechefSolved', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'date', 'totalSolved', 'leetcodeSolved', 'codechefSolved', 'leetcodeRating', 'codechefRating', 'updatedAt'])
+          && isValidCodingHistory(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId) && isValidId(historyId)
+          && isValidCodingHistory(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'totalSolved', 'leetcodeSolved', 'codechefSolved', 'leetcodeRating', 'codechefRating', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(historyId);
+      }
+    }
+  }
+}

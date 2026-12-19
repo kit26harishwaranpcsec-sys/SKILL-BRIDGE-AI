@@ -1,0 +1,8 @@
+{
+  "name": "Remix ProWeb Setup",
+  "description": "Create and configure professional web working environments quickly and efficiently for your development needs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

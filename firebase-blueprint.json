@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private learner profile, target career, certificates, achievements, roadmap completion, and SkillProof form state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "edu": { "type": "string", "maxLength": 200 },
+        "goal": { "type": "string", "enum": ["fe", "be", "fs", "py", "da", "ml", "cy", "cl", "ux"] },
+        "career": { "type": "string", "enum": ["fe", "be", "fs", "py", "da", "ml", "cy", "cl", "ux"] },
+        "interests": { "type": "string", "maxLength": 500 },
+        "exp": { "type": "string", "maxLength": 1000 },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "analysisMode": { "type": "string", "enum": ["gemini", "rule"] },
+        "certs": { "type": "array", "description": "Up to 50 certificate titles." },
+        "ach": { "type": "array", "description": "Up to 50 achievement descriptions." },
+        "log": { "type": "array", "description": "Up to 20 recent activity log strings." },
+        "done": { "type": "object", "description": "Map of completed roadmap skill keys to numeric flag." },
+        "form": { "type": "object", "description": "Saved SkillProof AI input form values." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "email", "edu", "goal", "career", "analysisMode", "createdAt", "updatedAt"]
+    },
+    "Skill": {
+      "title": "Skill Entry",
+      "description": "An individual technical or soft skill in a user's Skill Passport.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "cat": { "type": "string", "enum": ["Technical", "Soft"] },
+        "level": { "type": "integer", "description": "1=Beginner, 2=Intermediate, 3=Advanced, 4=Expert." },
+        "desc": { "type": "string", "maxLength": 400 },
+        "ev": { "type": "string", "maxLength": 500 },
+        "date": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "cat", "level", "desc", "ev", "date", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project Entry",
+      "description": "Portfolio project logged by the authenticated learner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "desc": { "type": "string", "maxLength": 1500 },
+        "url": { "type": "string", "maxLength": 500 },
+        "skills": { "type": "array", "description": "Up to 20 skill names." },
+        "date": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "desc", "date", "createdAt", "updatedAt"]
+    },
+    "StudyPlan": {
+      "title": "Custom Study Plan",
+      "description": "AI-generated study plan for a career/skill pair.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "career": { "type": "string", "enum": ["fe", "be", "fs", "py", "da", "ml", "cy", "cl", "ux"] },
+        "skill": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "whyItMatters": { "type": "string", "maxLength": 1000 },
+        "steps": { "type": "array", "description": "Up to 8 study steps." },
+        "practiceTask": { "type": "string", "maxLength": 800 },
+        "miniProject": { "type": "string", "maxLength": 800 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "career", "skill", "whyItMatters", "steps", "practiceTask", "miniProject", "updatedAt"]
+    },
+    "SkillAnalysis": {
+      "title": "Skill Analysis Snapshot",
+      "description": "Latest saved SkillProof AI analysis result for the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source": { "type": "string", "enum": ["gemini", "rule"] },
+        "summary": { "type": "string", "maxLength": 1500 },
+        "recommendations": { "type": "array", "description": "Up to 8 actionable recommendations." },
+        "items": { "type": "array", "description": "Up to 30 extracted skill estimates." },
+        "ts": { "type": "string", "maxLength": 20 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "source", "items", "ts", "updatedAt"]
+    },
+    "InterviewSession": {
+      "title": "AI Interview Session",
+      "description": "Saved practice interview session with generated questions and AI feedback.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "career": { "type": "string", "enum": ["fe", "be", "fs", "py", "da", "ml", "cy", "cl", "ux"] },
+        "careerTitle": { "type": "string", "maxLength": 120 },
+        "difficulty": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "focusSkill": { "type": "string", "maxLength": 100 },
+        "questions": { "type": "array", "description": "Up to 8 interview questions and optional evaluations." },
+        "completedCount": { "type": "integer" },
+        "averageScore": { "type": "number" },
+        "date": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "career", "careerTitle", "difficulty", "focusSkill", "questions", "completedCount", "averageScore", "date", "createdAt", "updatedAt"]
+    },
+    "CodingProgress": {
+      "title": "Coding Progress Profile",
+      "description": "Linked LeetCode and CodeChef usernames, latest fetched public statistics, and last update timestamp.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leetcodeUsername": { "type": "string", "maxLength": 40 },
+        "codechefUsername": { "type": "string", "maxLength": 40 },
+        "leetcode": { "type": "object", "description": "Nullable snapshot of public LeetCode statistics including recent activity." },
+        "codechef": { "type": "object", "description": "Nullable snapshot of public CodeChef statistics." },
+        "lastUpdated": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "leetcodeUsername", "codechefUsername", "updatedAt"]
+    },
+    "CodingHistoryPoint": {
+      "title": "Coding History Snapshot",
+      "description": "Daily snapshot of real solved counts and contest ratings for weekly and monthly progress charts.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "totalSolved": { "type": "integer" },
+        "leetcodeSolved": { "type": "integer" },
+        "codechefSolved": { "type": "integer" },
+        "leetcodeRating": { "type": "number" },
+        "codechefRating": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "totalSolved", "leetcodeSolved", "codechefSolved", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private root document for each authenticated user's profile, preferences, certs, achievements, and roadmap progress."
+    },
+    "/users/{userId}/skills/{skillId}": {
+      "schema": { "$ref": "#/entities/Skill" },
+      "description": "Private skill entries belonging strictly to {userId}."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Private project portfolio items belonging strictly to {userId}."
+    },
+    "/users/{userId}/studyPlans/{planId}": {
+      "schema": { "$ref": "#/entities/StudyPlan" },
+      "description": "Private custom Gemini learning plans for {userId}."
+    },
+    "/users/{userId}/analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/SkillAnalysis" },
+      "description": "Private saved SkillProof AI analysis snapshot for {userId}."
+    },
+    "/users/{userId}/interviews/{interviewId}": {
+      "schema": { "$ref": "#/entities/InterviewSession" },
+      "description": "Private AI interview practice sessions and evaluations for {userId}."
+    },
+    "/users/{userId}/codingProgress/{docId}": {
+      "schema": { "$ref": "#/entities/CodingProgress" },
+      "description": "Private linked LeetCode and CodeChef usernames and latest fetched public statistics for {userId}."
+    },
+    "/users/{userId}/codingHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/CodingHistoryPoint" },
+      "description": "Private daily historical coding statistics snapshots for {userId}."
+    }
+  }
+}
